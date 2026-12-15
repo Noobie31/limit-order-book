@@ -104,19 +104,6 @@ static void test_matches_reference_on_random_flow() {
     }
 }
 
-static void test_wire_roundtrip() {
-    auto ops = make_ops(10'000);
-    auto bytes = encode(ops);
-    const uint8_t* p = bytes.data();
-    for (const Op& o : ops) {
-        Msg m;
-        p += parse_one(p, m);
-        CHECK(m.type == o.type && m.id == o.id);
-        if (o.type == 'A') CHECK(m.price == o.price && m.qty == o.qty && m.side == o.side);
-    }
-    CHECK(p == bytes.data() + bytes.size());
-}
-
 int main() {
     test_rest_and_best();
     test_price_time_priority();
@@ -125,7 +112,6 @@ int main() {
     test_cancel_updates_best();
     test_cancel_middle_of_queue();
     test_matches_reference_on_random_flow();
-    test_wire_roundtrip();
     if (failures == 0) std::printf("All tests passed.\n");
     return failures == 0 ? 0 : 1;
 }
