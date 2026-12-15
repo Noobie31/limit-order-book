@@ -38,17 +38,18 @@ check correctness (random flow must give identical trades, volume and best bid/a
 
 ## Results
 
-> Fill in from YOUR machine. Include the CPU model and OS. Run each benchmark 3+ times and report typical values.
+> Measured on a shared 2-vCPU cloud VM (not bare metal). Re-run on your own hardware; tail latency in particular will differ.
 
 | Metric | Result |
 |---|---|
-| CPU / OS | |
-| `std::map` baseline (ns/op) | |
-| Flat-array book (ns/op) | |
-| Speedup | |
-| Per-op latency p50 / p99 / p99.9 (ns) | |
-| Pipeline throughput (M msgs/sec) | |
-| Pipeline latency p50 / p99 (ns) at 500k msgs/sec | |
+| CPU / OS | Intel Xeon @ 2.10 GHz (2 vCPU cloud VM), Ubuntu 24.04, g++ 13.3 with `-O3 -march=native` |
+| `std::map` baseline | ~140-167 ns/op (~6-7M ops/sec) |
+| Flat-array book | ~17-18 ns/op (~56-58M ops/sec) |
+| Speedup | ~8-9x |
+| Per-op latency p50 / p99 / p99.9 | 28 ns / ~110-145 ns / ~240-310 ns (includes ~10 ns rdtsc overhead) |
+| Pipeline throughput | ~12-13M msgs/sec end-to-end (2 pinned threads) |
+| Pipeline latency p50 at 500k msgs/sec | ~330 ns |
+| Pipeline latency tail (p99) | not stable on this VM (tens of microseconds to ~1 ms between runs): hypervisor scheduling, no isolated cores |
 
 ## Honest limitations
 - Synthetic order flow, not real exchange data; the wire format is custom, not real NASDAQ ITCH.
