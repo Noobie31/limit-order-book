@@ -1,7 +1,6 @@
 #pragma once
-// Deterministic synthetic order flow + a tiny binary wire format.
+// Deterministic synthetic order flow used by the tests and the benchmark.
 #include <cstdint>
-#include <cstring>
 #include <random>
 #include <vector>
 
@@ -47,52 +46,6 @@ inline uint32_t count_adds(const std::vector<Op>& ops) {
     uint32_t n = 0;
     for (auto& o : ops) n += (o.type == 'A');
     return n;
-}
-
-// ---- Wire format: tightly packed, little-endian, variable length by message type. ----
-#pragma pack(push, 1)
-struct WireAdd    { uint8_t type; uint32_t id; uint8_t side; uint32_t price; uint32_t qty; };  // 14 B
-struct WireCancel { uint8_t type; uint32_t id; };                                                // 5 B
-#pragma pack(pop)
-
-inline std::vector<uint8_t> encode(const std::vector<Op>& ops) {
-    std::vector<uint8_t> buf;
-    buf.reserve(ops.size() * sizeof(WireAdd));
-    for (const Op& o : ops) {
-        if (o.type == 'A') {
-            WireAdd m{'A', o.id, uint8_t(o.side), o.price, o.qty};
-            auto* p = reinterpret_cast<const uint8_t*>(&m);
-            buf.insert(buf.end(), p, p + sizeof m);
-        } else {
-            WireCancel m{'C', o.id};
-            auto* p = reinterpret_cast<const uint8_t*>(&m);
-            buf.insert(buf.end(), p, p + sizeof m);
-        }
-    }
-    return buf;
-}
-
-// Decoded message passed between threads through the queue.
-struct Msg {
-    uint8_t type;
-    Side side;
-    uint32_t id, price, qty;
-    uint64_t ts;  // tick count when the feed handler pushed it
-};
-
-// Zero-copy-style parse: no strings, no allocation, just memcpy of fixed-size structs.
-// Returns bytes consumed.
-inline size_t parse_one(const uint8_t* p, Msg& m) {
-    if (p[0] == 'A') {
-        WireAdd w;
-        std::memcpy(&w, p, sizeof w);
-        m = {'A', Side(w.side), w.id, w.price, w.qty, 0};
-        return sizeof w;
-    }
-    WireCancel w;
-    std::memcpy(&w, p, sizeof w);
-    m = {'C', Side::Buy, w.id, 0, 0, 0};
-    return sizeof w;
 }
 
 }  // namespace ll
